@@ -1460,7 +1460,44 @@ const holidayDays = Array.isArray(state.settings.holidayDays) ? state.settings.h
             doSave();
           }
         });
+// 勤務日変更時に設定した休日曜日なら自動で休日時給チェックを反映
+function syncHolidayCheckboxByDate() {
+  const workDateEl = document.getElementById('workDate');
+  const holidayCb = document.getElementById('isHoliday');
+  if (!workDateEl || !holidayCb || !workDateEl.value) return;
 
+  const parts = workDateEl.value.split('-').map(Number);
+  if (parts.length !== 3) return;
+  const d = new Date(parts[0], parts[1] - 1, parts[2]);
+  const dayOfWeek = d.getDay(); // 0:日, 1:月, ..., 6:土
+
+  const holidayDays = Array.isArray(state.settings.holidayDays) ? state.settings.holidayDays : [0];
+  holidayCb.checked = holidayDays.includes(dayOfWeek);
+
+  if (typeof calculateLiveDuration === 'function') {
+    calculateLiveDuration();
+  }
+}
+
+const workDateInputEl = document.getElementById('workDate');
+if (workDateInputEl) {
+  workDateInputEl.addEventListener('change', syncHolidayCheckboxByDate);
+}
+
+const workDateDigitsEl = document.getElementById('workDateDigits');
+if (workDateDigitsEl) {
+  workDateDigitsEl.addEventListener('change', syncHolidayCheckboxByDate);
+  workDateDigitsEl.addEventListener('blur', syncHolidayCheckboxByDate);
+}
+
+const isHolidayCbEl = document.getElementById('isHoliday');
+if (isHolidayCbEl) {
+  isHolidayCbEl.addEventListener('change', () => {
+    if (typeof calculateLiveDuration === 'function') {
+      calculateLiveDuration();
+    }
+  });
+}
         // 固定支給費・固定差し引き費用の項目追加
         document.getElementById('addAllowanceBtn').addEventListener('click', () => {
           captureSettingsInputs();
