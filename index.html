@@ -533,6 +533,7 @@
         holidayWage: 1425,
         roundingUnit: 1, // 1, 5, 10, 15, 30
         paidLeaveHours: 5,
+        holidayDays: [0], // 0:日, 1:月, 2:火, 3:水, 4:木, 5:金, 6:土
         allowances: [
           { name: '交通費', amount: 0, type: 'monthly', tax: 'non-taxable' }
         ],
@@ -957,7 +958,16 @@
         document.getElementById('settingHolidayWage').value = state.settings.holidayWage;
         document.getElementById('settingRoundingUnit').value = String(state.settings.roundingUnit || 1);
         document.getElementById('settingPaidLeaveHours').value = String(state.settings.paidLeaveHours || 5);
-
+const holidayDays = Array.isArray(state.settings.holidayDays) ? state.settings.holidayDays : [0];
+      document.querySelectorAll('.holiday-day-cb').forEach(cb => {
+        cb.checked = holidayDays.includes(Number(cb.value));
+        const lbl = cb.closest('label');
+        if (lbl) {
+          lbl.className = cb.checked
+            ? 'cursor-pointer py-1.5 rounded-lg border transition text-xs font-bold bg-[#0f766e] text-white border-[#0f766e] shadow-sm'
+            : 'cursor-pointer py-1.5 rounded-lg border transition text-xs font-bold bg-white text-gray-700 border-gray-300 hover:bg-gray-50';
+        }
+      });
         // 固定支給費の描画（スマホ幅で金額枠がはみ出ないよう min-w-0 と幅調整を適用）
         const allowContainer = document.getElementById('allowancesContainer');
         allowContainer.innerHTML = '';
@@ -1470,13 +1480,22 @@
           state.settings.holidayWage = Number(document.getElementById('settingHolidayWage').value) || 0;
           state.settings.roundingUnit = parseInt(document.getElementById('settingRoundingUnit').value, 10) || 1;
           state.settings.paidLeaveHours = Number(document.getElementById('settingPaidLeaveHours').value) || 5;
-          captureSettingsInputs();
+          state.settings.holidayDays = Array.from(document.querySelectorAll('.holiday-day-cb:checked')).map(cb => Number(cb.value));captureSettingsInputs();
 
           saveSettings();
           renderAll();
           showToast('設定内容を保存しました');
         });
-
+// 休日曜日の選択ボタンをタップしたときの見た目切替
+      document.querySelectorAll('.holiday-day-cb').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const lbl = cb.closest('label');
+          if (!lbl) return;
+          lbl.className = cb.checked
+            ? 'cursor-pointer py-1.5 rounded-lg border transition text-xs font-bold bg-[#0f766e] text-white border-[#0f766e] shadow-sm'
+            : 'cursor-pointer py-1.5 rounded-lg border transition text-xs font-bold bg-white text-gray-700 border-gray-300 hover:bg-gray-50';
+        });
+      });
         // バックアップ保存（JSONダウンロード）
         document.getElementById('exportBackupBtn').addEventListener('click', () => {
           const payload = {
