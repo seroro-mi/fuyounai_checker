@@ -98,7 +98,15 @@
           <span class="inline-block text-xs font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full">勤怠入力</span>
           <span id="roundingBadge" class="text-[11px] font-semibold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">区切り: 1分単位</span>
         </div>
-
+<!-- 勤務区分 -->
+        <div class="mb-3">
+          <label class="block text-xs font-bold text-gray-500 mb-1.5">勤務区分</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-type="work" class="work-type-btn py-2.5 rounded-xl text-sm font-bold border transition bg-[#0f766e] text-white border-[#0f766e] shadow-sm">出勤</button>
+            <button type="button" data-type="paid" class="work-type-btn py-2.5 rounded-xl text-sm font-bold border transition bg-white text-gray-600 border-gray-200 hover:bg-gray-50">有給</button>
+            <button type="button" data-type="absent" class="work-type-btn py-2.5 rounded-xl text-sm font-bold border transition bg-white text-gray-600 border-gray-200 hover:bg-gray-50">欠勤</button>
+          </div>
+        </div>
         <!-- 勤務日（当日デフォルト・日付タップで6桁/8桁入力／カレンダー選択） -->
         <div class="mb-3">
           <div class="flex items-center justify-between gap-2 mb-1.5">
