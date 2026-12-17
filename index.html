@@ -17,6 +17,7 @@
       background-color: #f3f4f6;
       color: #1f2937;
       -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
     }
 
     /* スクロールバーのカスタマイズ */
@@ -49,13 +50,13 @@
     <!-- ヘッダーエリア（タイトル・年月切替・3タブ） -->
     <header class="mb-4">
       <div class="flex items-center justify-between gap-2 mb-3">
-        <div>
+        <div class="min-w-0">
           <span class="inline-block text-[11px] font-bold tracking-wider text-teal-700 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded-full mb-0.5">扶養内パート</span>
           <h1 class="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight leading-tight">勤務チェッカー</h1>
         </div>
 
         <!-- 年月切替（< >） -->
-        <div class="flex items-center bg-white border border-gray-200 rounded-2xl shadow-sm px-2 py-1.5 gap-2">
+        <div class="flex items-center bg-white border border-gray-200 rounded-2xl shadow-sm px-2 py-1.5 gap-2 shrink-0">
           <button id="prevMonthBtn" type="button" class="w-8 h-8 flex items-center justify-center rounded-xl text-gray-500 hover:bg-gray-100 active:bg-gray-200 transition" aria-label="前月">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
           </button>
@@ -84,7 +85,7 @@
     </header>
 
     <!-- トースト通知 -->
-    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-2.5 rounded-full bg-gray-900 text-white text-sm font-bold shadow-lg transition-opacity duration-200"></div>
+    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-2.5 rounded-full bg-gray-900 text-white text-sm font-bold shadow-lg transition-opacity duration-200 whitespace-nowrap"></div>
 
     <!-- ===================================== -->
     <!-- TAB 1: 勤怠入力 -->
@@ -98,23 +99,20 @@
           <span id="roundingBadge" class="text-[11px] font-semibold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">区切り: 1分単位</span>
         </div>
 
-        <!-- 勤務区分 -->
+        <!-- 勤務日（当日デフォルト・日付タップで6桁/8桁入力／カレンダー選択） -->
         <div class="mb-3">
-          <label class="block text-xs font-bold text-gray-500 mb-1.5">勤務区分</label>
-        <!-- 勤務日（当日デフォルト・日付タップで6桁入力／カレンダー選択） -->
-        <div class="mb-3">
-          <div class="flex items-center justify-between mb-1.5">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
             <label for="workDate" class="block text-xs font-bold text-gray-500">勤務日</label>
-            <span class="text-[11px] font-medium text-gray-400">日付タップで6桁入力 / 右アイコンでカレンダー</span>
+            <span class="text-[11px] font-medium text-gray-400">日付タップで数字入力 / 右アイコンでカレンダー</span>
           </div>
           <div class="relative flex items-center w-full rounded-xl border border-gray-300 bg-white focus-within:ring-2 focus-within:ring-teal-500 focus-within:border-teal-500 overflow-hidden">
-            <!-- 日付表示ボタン（タップでその場6桁入力に切り替え） -->
-            <button type="button" id="workDateDisplayBtn" class="flex-1 px-3 py-3 text-left text-sm sm:text-base font-bold text-gray-900 hover:bg-gray-50 active:bg-teal-50/40 transition" title="タップして数字8桁（YYYYMMDD）または6桁（YYMMDD）で入力">
+            <!-- 日付表示ボタン（タップでその場数字入力に切り替え） -->
+            <button type="button" id="workDateDisplayBtn" class="flex-1 min-w-0 px-3 py-3 text-left text-sm sm:text-base font-bold text-gray-900 hover:bg-gray-50 active:bg-teal-50/40 transition" title="タップして数字8桁（YYYYMMDD）または6桁（YYMMDD）で入力">
               2026/12/17
             </button>
             <!-- インライン数字入力欄（タップ時のみ表示・8桁/6桁対応） -->
             <input type="tel" id="workDateDigits" maxlength="8" inputmode="numeric" placeholder="例:20261213"
-              class="hidden flex-1 px-3 py-3 text-left text-sm sm:text-base font-extrabold text-gray-900 placeholder:text-gray-300 placeholder:font-medium bg-teal-50/40 focus:outline-none" title="YYYYMMDD（8桁）またはYYMMDD（6桁）の数字で日付を入力">
+              class="hidden flex-1 min-w-0 px-3 py-3 text-left text-sm sm:text-base font-extrabold text-gray-900 placeholder:text-gray-300 placeholder:font-medium bg-teal-50/40 focus:outline-none" title="YYYYMMDD（8桁）またはYYMMDD（6桁）の数字で日付を入力">
             <!-- カレンダー選択アイコンボタン（裏のdate inputと連動） -->
             <button type="button" id="openCalendarBtn" class="px-3.5 py-3 text-teal-700 hover:bg-teal-50 active:bg-teal-100 border-l border-gray-200 transition flex items-center justify-center shrink-0" aria-label="カレンダーから選択" title="カレンダーから選択">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -128,19 +126,19 @@
 
         <!-- 出勤時間・退勤時間・休憩時間 -->
         <div id="timeInputArea" class="grid grid-cols-3 gap-2 mb-3">
-          <div>
+          <div class="min-w-0">
             <label for="startTime" class="block text-xs font-bold text-gray-500 mb-1">出勤時間</label>
-            <input type="tel" id="startTime" maxlength="4" inputmode="numeric" placeholder="4桁入力"
-              class="w-full px-2 py-3 rounded-xl border border-gray-300 bg-white text-center text-base font-extrabold text-gray-900 placeholder:text-gray-300 placeholder:font-medium focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
+            <input type="tel" id="startTime" maxlength="4" inputmode="numeric" placeholder="4桁入力" autocomplete="off"
+              class="w-full min-w-0 px-2 py-3 rounded-xl border border-gray-300 bg-white text-center text-base font-extrabold text-gray-900 placeholder:text-gray-300 placeholder:font-medium focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
           </div>
-          <div>
+          <div class="min-w-0">
             <label for="endTime" class="block text-xs font-bold text-gray-500 mb-1">退勤時間</label>
-            <input type="tel" id="endTime" maxlength="4" inputmode="numeric" placeholder="4桁入力"
-              class="w-full px-2 py-3 rounded-xl border border-gray-300 bg-white text-center text-base font-extrabold text-gray-900 placeholder:text-gray-300 placeholder:font-medium focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
+            <input type="tel" id="endTime" maxlength="4" inputmode="numeric" placeholder="4桁入力" autocomplete="off"
+              class="w-full min-w-0 px-2 py-3 rounded-xl border border-gray-300 bg-white text-center text-base font-extrabold text-gray-900 placeholder:text-gray-300 placeholder:font-medium focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
           </div>
-          <div>
+          <div class="min-w-0">
             <label for="breakMinutes" class="block text-xs font-bold text-gray-500 mb-1">休憩時間</label>
-            <select id="breakMinutes" class="w-full px-1.5 py-3 rounded-xl border border-gray-300 bg-white text-xs sm:text-sm font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
+            <select id="breakMinutes" class="w-full min-w-0 px-1.5 py-3 rounded-xl border border-gray-300 bg-white text-xs sm:text-sm font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
               <option value="0">なし(0分)</option>
               <option value="15">15分</option>
               <option value="30">30分</option>
@@ -160,7 +158,7 @@
 
         <!-- 下段行：労働時間表示枠（タップで手入力編集可能）＆ 登録ボタン -->
         <div class="grid grid-cols-2 gap-3 items-stretch">
-          <div id="durationCard" class="relative bg-gray-50 border border-gray-200 rounded-2xl p-3 flex flex-col justify-between cursor-pointer hover:border-teal-400 active:bg-teal-50/40 transition" title="タップして労働時間を手入力で編集">
+          <div id="durationCard" class="relative min-w-0 bg-gray-50 border border-gray-200 rounded-2xl p-3 flex flex-col justify-between cursor-pointer hover:border-teal-400 active:bg-teal-50/40 transition" title="タップして労働時間を手入力で編集">
             <div class="flex items-center justify-between gap-1">
               <span class="text-[11px] font-bold text-gray-500 flex items-center gap-1">
                 労働時間
@@ -197,7 +195,7 @@
           </div>
 
           <!-- 登録ボタン -->
-          <button type="button" id="registerBtn" class="w-full rounded-2xl bg-[#0f766e] hover:bg-teal-800 active:scale-[0.98] text-white font-extrabold text-lg shadow-md flex items-center justify-center gap-2 transition">
+          <button type="button" id="registerBtn" class="w-full min-w-0 rounded-2xl bg-[#0f766e] hover:bg-teal-800 active:scale-[0.98] text-white font-extrabold text-lg shadow-md flex items-center justify-center gap-2 transition">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
             登録
           </button>
@@ -274,14 +272,14 @@
     <!-- ===================================== -->
     <main id="tab-summary" class="tab-content hidden space-y-4">
 
-      <!-- 年間累計課税支給額＆年収の壁（2026年10月以降対象：110万・130万） -->
+      <!-- 年間累計課税支給額 -->
       <section class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-5">
         <div class="flex items-center justify-between mb-3">
           <span class="inline-block text-xs font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full"><span id="summaryYearTitle">2026年</span> 年間累計課税支給額</span>
           <span class="text-xs font-bold text-gray-500">1月〜12月合計</span>
         </div>
 
-        <div class="bg-[#0f766e] text-white rounded-2xl p-4 mb-4 shadow-sm">
+        <div class="bg-[#0f766e] text-white rounded-2xl p-4 mb-2 shadow-sm">
           <div class="text-xs font-bold text-teal-100 mb-1">年間累計（課税対象）</div>
           <div class="text-3xl sm:text-4xl font-extrabold tracking-tight"><span id="yearTaxablePay">0</span><span class="text-base font-bold ml-1">円</span></div>
         </div>
@@ -338,25 +336,25 @@
     <!-- ===================================== -->
     <main id="tab-settings" class="tab-content hidden space-y-4">
 
-      <section class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-5 space-y-5">
+      <section class="bg-white rounded-2xl shadow-sm border border-gray-200 p-3.5 sm:p-5 space-y-5 overflow-hidden">
         <!-- 時給・端数処理 -->
         <div>
           <span class="inline-block text-xs font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full mb-3">時給・端数処理</span>
-          <div class="grid grid-cols-2 gap-3 mb-3">
-            <div>
+          <div class="grid grid-cols-2 gap-2.5 mb-3">
+            <div class="min-w-0">
               <label for="settingNormalWage" class="block text-xs font-bold text-gray-600 mb-1">通常時給（円）</label>
-              <input type="number" id="settingNormalWage" min="0" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-base font-bold text-gray-900 focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
+              <input type="number" id="settingNormalWage" min="0" class="w-full min-w-0 px-2.5 py-2.5 rounded-xl border border-gray-300 text-base font-bold text-gray-900 focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
             </div>
-            <div>
+            <div class="min-w-0">
               <label for="settingHolidayWage" class="block text-xs font-bold text-gray-600 mb-1">休日出勤の時給（円）</label>
-              <input type="number" id="settingHolidayWage" min="0" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-base font-bold text-gray-900 focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
+              <input type="number" id="settingHolidayWage" min="0" class="w-full min-w-0 px-2.5 py-2.5 rounded-xl border border-gray-300 text-base font-bold text-gray-900 focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
             </div>
           </div>
 
           <!-- 時給計算の区切り（端数処理・切り捨て：1分・5分・10分・15分・30分単位） -->
           <div class="bg-teal-50/70 border border-teal-200 rounded-xl p-3">
             <label for="settingRoundingUnit" class="block text-xs font-bold text-teal-800 mb-1">時給計算の区切り（端数処理・切り捨て）</label>
-            <select id="settingRoundingUnit" class="w-full px-3 py-2.5 rounded-xl border border-teal-300 bg-white text-sm font-bold text-gray-900 focus:ring-2 focus:ring-teal-500">
+            <select id="settingRoundingUnit" class="w-full min-w-0 px-3 py-2.5 rounded-xl border border-teal-300 bg-white text-sm font-bold text-gray-900 focus:ring-2 focus:ring-teal-500">
               <option value="1">1分単位</option>
               <option value="5">5分単位</option>
               <option value="10">10分単位</option>
@@ -372,7 +370,7 @@
         <!-- 有給休暇の勤務時間（1日分：1〜8時間、0.5時間刻み） -->
         <div>
           <label for="settingPaidLeaveHours" class="block text-xs font-bold text-gray-600 mb-1.5">有給休暇の勤務時間（1日分）</label>
-          <select id="settingPaidLeaveHours" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 bg-white text-sm font-bold text-gray-900 focus:ring-2 focus:ring-teal-500">
+          <select id="settingPaidLeaveHours" class="w-full min-w-0 px-3 py-2.5 rounded-xl border border-gray-300 bg-white text-sm font-bold text-gray-900 focus:ring-2 focus:ring-teal-500">
             <option value="1">1時間</option>
             <option value="1.5">1.5時間</option>
             <option value="2">2時間</option>
@@ -393,11 +391,11 @@
 
         <hr class="border-gray-100">
 
-        <!-- 固定支給費セクション（初期値「交通費」：月額固定／出勤日数額・課税／非課税・項目追加削除） -->
+        <!-- 固定支給費セクション -->
         <div>
-          <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center justify-between gap-2 mb-2">
             <span class="inline-block text-xs font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full">固定支給費（交通費など）</span>
-            <button type="button" id="addAllowanceBtn" class="text-xs font-bold text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 px-2.5 py-1 rounded-lg transition">＋ 固定支給費を追加</button>
+            <button type="button" id="addAllowanceBtn" class="text-xs font-bold text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 px-2.5 py-1 rounded-lg transition shrink-0">＋ 追加</button>
           </div>
           <div id="allowancesContainer" class="space-y-2.5">
             <!-- JSで描画 -->
@@ -406,11 +404,11 @@
 
         <hr class="border-gray-100">
 
-        <!-- 固定差し引き費用セクション（初期値「駐車場利用料金」：月額固定／出勤日数額・項目追加削除） -->
+        <!-- 固定差し引き費用セクション -->
         <div>
-          <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center justify-between gap-2 mb-2">
             <span class="inline-block text-xs font-bold text-rose-700 bg-rose-50 px-2.5 py-1 rounded-full">固定差し引き費用（駐車場利用料金など）</span>
-            <button type="button" id="addDeductionBtn" class="text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2.5 py-1 rounded-lg transition">＋ 固定差し引き費用を追加</button>
+            <button type="button" id="addDeductionBtn" class="text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2.5 py-1 rounded-lg transition shrink-0">＋ 追加</button>
           </div>
           <div id="deductionsContainer" class="space-y-2.5">
             <!-- JSで描画 -->
@@ -594,6 +592,21 @@
       function getTodayStr() {
         const d = new Date();
         return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+      }
+
+      // 出勤・退勤入力欄をクリア（別日切替時・登録後用）
+      function clearTimeInputs(focusStart) {
+        const startEl = document.getElementById('startTime');
+        const endEl = document.getElementById('endTime');
+        if (startEl) startEl.value = '';
+        if (endEl) endEl.value = '';
+        state.isManualDuration = false;
+        calculateLiveDuration();
+        if (focusStart && startEl) {
+          setTimeout(() => {
+            startEl.focus();
+          }, 50);
+        }
       }
 
       // 4桁数字（例：0830, 1715）を分単位に変換
@@ -910,26 +923,26 @@
         document.getElementById('settingRoundingUnit').value = String(state.settings.roundingUnit || 1);
         document.getElementById('settingPaidLeaveHours').value = String(state.settings.paidLeaveHours || 5);
 
-        // 固定支給費の描画
+        // 固定支給費の描画（スマホ幅で金額枠がはみ出ないよう min-w-0 と幅調整を適用）
         const allowContainer = document.getElementById('allowancesContainer');
         allowContainer.innerHTML = '';
         (state.settings.allowances || []).forEach((a, idx) => {
           const row = document.createElement('div');
-          row.className = 'p-3 rounded-xl bg-teal-50/40 border border-teal-200 space-y-2';
+          row.className = 'p-2.5 sm:p-3 rounded-xl bg-teal-50/40 border border-teal-200 space-y-2 min-w-0';
           row.innerHTML = `
-            <div class="flex items-center gap-2">
-              <input type="text" class="allow-name flex-1 px-3 py-2 rounded-lg border border-gray-300 bg-white text-sm font-bold text-gray-900" placeholder="項目名（例：交通費）" value="${escapeAttr(a.name)}">
-              <input type="number" class="allow-amount w-24 px-2.5 py-2 rounded-lg border border-gray-300 bg-white text-sm font-bold text-gray-900 text-right" placeholder="金額" min="0" value="${Number(a.amount) || 0}">
-              <button type="button" class="del-allow-btn p-1.5 rounded-lg text-rose-500 hover:bg-rose-50" data-idx="${idx}" aria-label="削除">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <input type="text" class="allow-name flex-1 min-w-0 px-2.5 py-2 rounded-lg border border-gray-300 bg-white text-sm font-bold text-gray-900" placeholder="項目名（例：交通費）" value="${escapeAttr(a.name)}">
+              <input type="number" class="allow-amount w-20 sm:w-24 shrink-0 px-2 py-2 rounded-lg border border-gray-300 bg-white text-sm font-bold text-gray-900 text-right" placeholder="金額" min="0" value="${Number(a.amount) || 0}">
+              <button type="button" class="del-allow-btn p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 shrink-0" data-idx="${idx}" aria-label="削除">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
               </button>
             </div>
             <div class="grid grid-cols-2 gap-2">
-              <select class="allow-type px-2.5 py-1.5 rounded-lg border border-gray-300 bg-white text-xs font-bold text-gray-800">
+              <select class="allow-type w-full min-w-0 px-2 py-1.5 rounded-lg border border-gray-300 bg-white text-xs font-bold text-gray-800">
                 <option value="monthly" ${a.type !== 'daily' ? 'selected' : ''}>月額固定</option>
                 <option value="daily" ${a.type === 'daily' ? 'selected' : ''}>出勤日数額</option>
               </select>
-              <select class="allow-tax px-2.5 py-1.5 rounded-lg border border-gray-300 bg-white text-xs font-bold text-gray-800">
+              <select class="allow-tax w-full min-w-0 px-2 py-1.5 rounded-lg border border-gray-300 bg-white text-xs font-bold text-gray-800">
                 <option value="non-taxable" ${a.tax !== 'taxable' ? 'selected' : ''}>非課税</option>
                 <option value="taxable" ${a.tax === 'taxable' ? 'selected' : ''}>課税</option>
               </select>
@@ -946,22 +959,22 @@
           });
         });
 
-        // 固定差し引き費用の描画
+        // 固定差し引き費用の描画（スマホ幅で金額枠がはみ出ないよう min-w-0 と幅調整を適用）
         const dedContainer = document.getElementById('deductionsContainer');
         dedContainer.innerHTML = '';
         (state.settings.deductions || []).forEach((d, idx) => {
           const row = document.createElement('div');
-          row.className = 'p-3 rounded-xl bg-rose-50/40 border border-rose-200 space-y-2';
+          row.className = 'p-2.5 sm:p-3 rounded-xl bg-rose-50/40 border border-rose-200 space-y-2 min-w-0';
           row.innerHTML = `
-            <div class="flex items-center gap-2">
-              <input type="text" class="ded-name flex-1 px-3 py-2 rounded-lg border border-gray-300 bg-white text-sm font-bold text-gray-900" placeholder="項目名（例：駐車場利用料金）" value="${escapeAttr(d.name)}">
-              <input type="number" class="ded-amount w-24 px-2.5 py-2 rounded-lg border border-gray-300 bg-white text-sm font-bold text-gray-900 text-right" placeholder="金額" min="0" value="${Number(d.amount) || 0}">
-              <button type="button" class="del-ded-btn p-1.5 rounded-lg text-rose-500 hover:bg-rose-50" data-idx="${idx}" aria-label="削除">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <input type="text" class="ded-name flex-1 min-w-0 px-2.5 py-2 rounded-lg border border-gray-300 bg-white text-sm font-bold text-gray-900" placeholder="項目名（例：駐車場利用料金）" value="${escapeAttr(d.name)}">
+              <input type="number" class="ded-amount w-20 sm:w-24 shrink-0 px-2 py-2 rounded-lg border border-gray-300 bg-white text-sm font-bold text-gray-900 text-right" placeholder="金額" min="0" value="${Number(d.amount) || 0}">
+              <button type="button" class="del-ded-btn p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 shrink-0" data-idx="${idx}" aria-label="削除">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
               </button>
             </div>
             <div>
-              <select class="ded-type w-full px-2.5 py-1.5 rounded-lg border border-gray-300 bg-white text-xs font-bold text-gray-800">
+              <select class="ded-type w-full min-w-0 px-2 py-1.5 rounded-lg border border-gray-300 bg-white text-xs font-bold text-gray-800">
                 <option value="monthly" ${d.type !== 'daily' ? 'selected' : ''}>月額固定</option>
                 <option value="daily" ${d.type === 'daily' ? 'selected' : ''}>出勤日数額</option>
               </select>
@@ -1094,21 +1107,26 @@
       // イベントリスナー登録
       // ==========================================
       function initEvents() {
-        // 勤務日は当日デフォルト（日付表示タップで6桁入力／カレンダー選択）
+        // 勤務日は当日デフォルト（日付表示タップで8桁/6桁入力／カレンダー選択）
         const todayStr = getTodayStr();
         const workDateInput = document.getElementById('workDate');
         const workDateDisplayBtn = document.getElementById('workDateDisplayBtn');
         const workDateDigitsInput = document.getElementById('workDateDigits');
         const openCalendarBtn = document.getElementById('openCalendarBtn');
 
-        function syncWorkDateDisplay(dateStr) {
+        function syncWorkDateDisplay(dateStr, resetTimes) {
           if (!dateStr) return;
+          const prevDate = workDateInput.value;
           workDateInput.value = dateStr;
           if (workDateDisplayBtn) {
             workDateDisplayBtn.textContent = dateStr.replace(/-/g, '/');
           }
           if (workDateDigitsInput) {
             workDateDigitsInput.value = dateStr.slice(2).replace(/-/g, '');
+          }
+          // 日付が変わったときは前の出勤・退勤時間が残らないようクリア
+          if (resetTimes && prevDate && prevDate !== dateStr) {
+            clearTimeInputs(true);
           }
         }
 
@@ -1120,6 +1138,7 @@
             .slice(0, 8);
           workDateDigitsInput.value = normalized;
 
+          let changed = false;
           if (applyValue && (normalized.length === 8 || normalized.length === 6)) {
             let fullYear, mm, dd;
             if (normalized.length === 8) {
@@ -1138,7 +1157,8 @@
               testDate.getDate() === dd
             ) {
               const newDateStr = `${fullYear}-${pad2(mm)}-${pad2(dd)}`;
-              syncWorkDateDisplay(newDateStr);
+              changed = workDateInput.value !== newDateStr;
+              syncWorkDateDisplay(newDateStr, false);
               showToast(`勤務日を ${fullYear}/${pad2(mm)}/${pad2(dd)} に設定しました`);
             } else {
               showToast('正しい日付（例: 20261213 または 261213）を入力してください');
@@ -1147,9 +1167,13 @@
 
           workDateDigitsInput.classList.add('hidden');
           workDateDisplayBtn.classList.remove('hidden');
+
+          if (changed) {
+            clearTimeInputs(true);
+          }
         }
 
-        syncWorkDateDisplay(todayStr);
+        syncWorkDateDisplay(todayStr, false);
 
         // 日付表示（例：2026/12/17）タップでその場数字入力（8桁/6桁）へ切り替え
         if (workDateDisplayBtn && workDateDigitsInput) {
@@ -1205,10 +1229,10 @@
           });
         }
 
-        // カレンダー選択時にYYYY/MM/DD表示へ連動
+        // カレンダー選択時にYYYY/MM/DD表示へ連動＆時間クリア
         workDateInput.addEventListener('change', () => {
           if (workDateInput.value) {
-            syncWorkDateDisplay(workDateInput.value);
+            syncWorkDateDisplay(workDateInput.value, true);
           }
         });
 
@@ -1253,6 +1277,30 @@
         const endTimeInput = document.getElementById('endTime');
         let lastStartTimeLen = startTimeInput.value.length;
 
+        function selectAllOnFocus(el) {
+          if (!el) return;
+          if (el.value.length > 0 && typeof el.select === 'function') {
+            setTimeout(() => {
+              el.select();
+            }, 0);
+          }
+        }
+
+        startTimeInput.addEventListener('focus', () => {
+          lastStartTimeLen = startTimeInput.value.length;
+          selectAllOnFocus(startTimeInput);
+        });
+        startTimeInput.addEventListener('click', () => {
+          selectAllOnFocus(startTimeInput);
+        });
+
+        endTimeInput.addEventListener('focus', () => {
+          selectAllOnFocus(endTimeInput);
+        });
+        endTimeInput.addEventListener('click', () => {
+          selectAllOnFocus(endTimeInput);
+        });
+
         startTimeInput.addEventListener('input', () => {
           const normalized = startTimeInput.value
             .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
@@ -1263,10 +1311,8 @@
           calculateLiveDuration();
 
           if (normalized.length === 4 && lastStartTimeLen < 4) {
+            endTimeInput.value = '';
             endTimeInput.focus();
-            if (typeof endTimeInput.select === 'function') {
-              endTimeInput.select();
-            }
           }
           lastStartTimeLen = normalized.length;
         });
@@ -1357,6 +1403,8 @@
             state.isManualDuration = false;
             editMode.classList.add('hidden');
             displayMode.classList.remove('hidden');
+            clearTimeInputs(false);
+            lastStartTimeLen = 0;
             renderAll();
             showToast('登録しました');
           };
