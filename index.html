@@ -1480,7 +1480,8 @@ const holidayDays = Array.isArray(state.settings.holidayDays) ? state.settings.h
           state.settings.holidayWage = Number(document.getElementById('settingHolidayWage').value) || 0;
           state.settings.roundingUnit = parseInt(document.getElementById('settingRoundingUnit').value, 10) || 1;
           state.settings.paidLeaveHours = Number(document.getElementById('settingPaidLeaveHours').value) || 5;
-          state.settings.holidayDays = Array.from(document.querySelectorAll('.holiday-day-cb:checked')).map(cb => Number(cb.value));captureSettingsInputs();
+          state.settings.holidayDays = Array.from(document.querySelectorAll('.holiday-day-cb:checked')).map(cb => Number(cb.value));
+          captureSettingsInputs();
 
           saveSettings();
           renderAll();
