@@ -1,0 +1,1519 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>扶養内パート勤務チェッカー</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* 基本フォントと背景色・タップハイライト抑制 */
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background-color: #f3f4f6;
+      color: #1f2937;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* スクロールバーのカスタマイズ */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* タブ切り替え時のフェードインアニメーション */
+    .tab-content { animation: fadeIn 0.2s ease-in-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 数値入力欄の上下スピンボタン非表示 */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] { -moz-appearance: textfield; }
+  </style>
+</head>
+<body class="min-h-screen pb-16">
+
+  <!-- メインコンテナ -->
+  <div class="max-w-xl mx-auto px-3 sm:px-4 pt-4">
+
+    <!-- ヘッダーエリア（タイトル・年月切替・3タブ） -->
+    <header class="mb-4">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div>
+          <span class="inline-block text-[11px] font-bold tracking-wider text-teal-700 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded-full mb-0.5">扶養内パート</span>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight leading-tight">勤務チェッカー</h1>
+        </div>
+
+        <!-- 年月切替（< >） -->
+        <div class="flex items-center bg-white border border-gray-200 rounded-2xl shadow-sm px-2 py-1.5 gap-2">
+          <button id="prevMonthBtn" type="button" class="w-8 h-8 flex items-center justify-center rounded-xl text-gray-500 hover:bg-gray-100 active:bg-gray-200 transition" aria-label="前月">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <div class="text-center min-w-[72px]">
+            <div id="headerYear" class="text-[10px] font-semibold text-gray-400 leading-none">2026年</div>
+            <div id="headerMonth" class="text-base font-extrabold text-gray-900 leading-tight">12月</div>
+          </div>
+          <button id="nextMonthBtn" type="button" class="w-8 h-8 flex items-center justify-center rounded-xl text-gray-500 hover:bg-gray-100 active:bg-gray-200 transition" aria-label="翌月">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 3タブナビゲーション -->
+      <nav class="grid grid-cols-3 gap-2">
+        <button data-tab="input" type="button" class="tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold text-center transition shadow-sm border border-[#0f766e] bg-[#0f766e] text-white">
+          勤怠入力
+        </button>
+        <button data-tab="summary" type="button" class="tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold text-center transition shadow-sm border border-gray-200 bg-white text-gray-600 hover:bg-gray-50">
+          累計課税<br class="sm:hidden">支給額
+        </button>
+        <button data-tab="settings" type="button" class="tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold text-center transition shadow-sm border border-gray-200 bg-white text-gray-600 hover:bg-gray-50">
+          基本設定
+        </button>
+      </nav>
+    </header>
+
+    <!-- トースト通知 -->
+    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-2.5 rounded-full bg-gray-900 text-white text-sm font-bold shadow-lg transition-opacity duration-200"></div>
+
+    <!-- ===================================== -->
+    <!-- TAB 1: 勤怠入力 -->
+    <!-- ===================================== -->
+    <main id="tab-input" class="tab-content space-y-4">
+
+      <!-- 勤怠入力カード -->
+      <section class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <span class="inline-block text-xs font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full">勤怠入力</span>
+          <span id="roundingBadge" class="text-[11px] font-semibold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">区切り: 1分単位</span>
+        </div>
+
+        <!-- 勤務区分 -->
+        <div class="mb-3">
+          <label class="block text-xs font-bold text-gray-500 mb-1.5">勤務区分</label>
+        <!-- 勤務日（当日デフォルト・日付タップで6桁入力／カレンダー選択） -->
+        <div class="mb-3">
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="workDate" class="block text-xs font-bold text-gray-500">勤務日</label>
+            <span class="text-[11px] font-medium text-gray-400">日付タップで6桁入力 / 右アイコンでカレンダー</span>
+          </div>
+          <div class="relative flex items-center w-full rounded-xl border border-gray-300 bg-white focus-within:ring-2 focus-within:ring-teal-500 focus-within:border-teal-500 overflow-hidden">
+            <!-- 日付表示ボタン（タップでその場6桁入力に切り替え） -->
+            <button type="button" id="workDateDisplayBtn" class="flex-1 px-3 py-3 text-left text-sm sm:text-base font-bold text-gray-900 hover:bg-gray-50 active:bg-teal-50/40 transition" title="タップして数字8桁（YYYYMMDD）または6桁（YYMMDD）で入力">
+              2026/12/17
+            </button>
+            <!-- インライン数字入力欄（タップ時のみ表示・8桁/6桁対応） -->
+            <input type="tel" id="workDateDigits" maxlength="8" inputmode="numeric" placeholder="例:20261213"
+              class="hidden flex-1 px-3 py-3 text-left text-sm sm:text-base font-extrabold text-gray-900 placeholder:text-gray-300 placeholder:font-medium bg-teal-50/40 focus:outline-none" title="YYYYMMDD（8桁）またはYYMMDD（6桁）の数字で日付を入力">
+            <!-- カレンダー選択アイコンボタン（裏のdate inputと連動） -->
+            <button type="button" id="openCalendarBtn" class="px-3.5 py-3 text-teal-700 hover:bg-teal-50 active:bg-teal-100 border-l border-gray-200 transition flex items-center justify-center shrink-0" aria-label="カレンダーから選択" title="カレンダーから選択">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+              </svg>
+            </button>
+            <!-- 裏で値を保持・連動するネイティブdate入力 -->
+            <input type="date" id="workDate" class="sr-only" tabindex="-1" aria-hidden="true">
+          </div>
+        </div>
+
+        <!-- 出勤時間・退勤時間・休憩時間 -->
+        <div id="timeInputArea" class="grid grid-cols-3 gap-2 mb-3">
+          <div>
+            <label for="startTime" class="block text-xs font-bold text-gray-500 mb-1">出勤時間</label>
+            <input type="tel" id="startTime" maxlength="4" inputmode="numeric" placeholder="4桁入力"
+              class="w-full px-2 py-3 rounded-xl border border-gray-300 bg-white text-center text-base font-extrabold text-gray-900 placeholder:text-gray-300 placeholder:font-medium focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
+          </div>
+          <div>
+            <label for="endTime" class="block text-xs font-bold text-gray-500 mb-1">退勤時間</label>
+            <input type="tel" id="endTime" maxlength="4" inputmode="numeric" placeholder="4桁入力"
+              class="w-full px-2 py-3 rounded-xl border border-gray-300 bg-white text-center text-base font-extrabold text-gray-900 placeholder:text-gray-300 placeholder:font-medium focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
+          </div>
+          <div>
+            <label for="breakMinutes" class="block text-xs font-bold text-gray-500 mb-1">休憩時間</label>
+            <select id="breakMinutes" class="w-full px-1.5 py-3 rounded-xl border border-gray-300 bg-white text-xs sm:text-sm font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
+              <option value="0">なし(0分)</option>
+              <option value="15">15分</option>
+              <option value="30">30分</option>
+              <option value="45">45分</option>
+              <option value="60">60分</option>
+              <option value="75">75分</option>
+              <option value="90">90分</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 休日出勤時給の適用チェック -->
+        <div id="holidayCheckArea" class="mb-3 flex items-center gap-2">
+          <input type="checkbox" id="isHoliday" class="w-4 h-4 text-teal-600 rounded border-gray-300 focus:ring-teal-500">
+          <label for="isHoliday" class="text-xs font-bold text-gray-600">休日出勤の時給を適用する</label>
+        </div>
+
+        <!-- 下段行：労働時間表示枠（タップで手入力編集可能）＆ 登録ボタン -->
+        <div class="grid grid-cols-2 gap-3 items-stretch">
+          <div id="durationCard" class="relative bg-gray-50 border border-gray-200 rounded-2xl p-3 flex flex-col justify-between cursor-pointer hover:border-teal-400 active:bg-teal-50/40 transition" title="タップして労働時間を手入力で編集">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-bold text-gray-500 flex items-center gap-1">
+                労働時間
+                <svg class="w-3 h-3 text-teal-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+              </span>
+              <span id="currentRateLabel" class="text-[11px] font-bold text-teal-700">@1,140円</span>
+            </div>
+
+            <!-- 通常表示モード -->
+            <div id="durationDisplayMode" class="my-1">
+              <div class="text-lg sm:text-xl font-extrabold text-gray-900 leading-tight">
+                <span id="calcHours">0</span>時間<br class="sm:hidden">
+                <span id="calcMinutes">00</span>分
+              </div>
+              <div class="flex items-center justify-between mt-1 gap-1">
+                <span id="calcPay" class="text-xs font-bold text-gray-600">0円</span>
+                <span id="manualBadge" class="hidden text-[10px] font-bold text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded">手入力中</span>
+              </div>
+            </div>
+
+            <!-- 手入力編集モード -->
+            <div id="durationEditMode" class="hidden my-1 space-y-1.5">
+              <div class="flex items-center gap-1">
+                <input type="number" id="manualHours" min="0" max="24" class="w-12 px-1 py-1 rounded-lg border border-teal-400 bg-white text-center text-sm font-bold text-gray-900" placeholder="0">
+                <span class="text-xs font-bold text-gray-600">時間</span>
+                <input type="number" id="manualMinutes" min="0" max="59" class="w-12 px-1 py-1 rounded-lg border border-teal-400 bg-white text-center text-sm font-bold text-gray-900" placeholder="0">
+                <span class="text-xs font-bold text-gray-600">分</span>
+              </div>
+              <div class="flex items-center gap-1">
+                <button type="button" id="applyManualBtn" class="flex-1 text-[11px] font-bold bg-[#0f766e] text-white py-1 rounded-lg hover:bg-teal-800">決定</button>
+                <button type="button" id="resetAutoBtn" class="flex-1 text-[11px] font-bold bg-gray-200 text-gray-700 py-1 rounded-lg hover:bg-gray-300">自動計算に戻す</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 登録ボタン -->
+          <button type="button" id="registerBtn" class="w-full rounded-2xl bg-[#0f766e] hover:bg-teal-800 active:scale-[0.98] text-white font-extrabold text-lg shadow-md flex items-center justify-center gap-2 transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            登録
+          </button>
+        </div>
+      </section>
+
+      <!-- 今週の勤務合計 -->
+      <section class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-2">
+          <span class="inline-block text-xs font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full">今週の勤務合計</span>
+          <span id="weekRangeText" class="text-xs font-bold text-gray-600">12/13(日) 〜 12/19(土)</span>
+        </div>
+
+        <div class="flex items-end justify-between gap-2 mb-2">
+          <div class="text-2xl sm:text-3xl font-extrabold text-gray-900 leading-none">
+            <span id="weekTotalHours">0</span><span class="text-base font-bold ml-0.5 mr-1">時間</span>
+            <span id="weekTotalMinutes">00</span><span class="text-base font-bold ml-0.5">分</span>
+          </div>
+          <div class="text-right">
+            <div class="text-[11px] font-bold text-teal-700">週20時間まで</div>
+            <div id="weekRemainingText" class="text-sm font-extrabold text-teal-700">あと 20時間00分</div>
+          </div>
+        </div>
+
+        <!-- 週20時間までの進捗バー -->
+        <div class="w-full h-3 bg-gray-100 rounded-full overflow-hidden mb-3">
+          <div id="weekProgressBar" class="h-full bg-teal-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
+        </div>
+
+        <div class="flex justify-end">
+          <button type="button" id="openPastWeeksBtn" class="text-xs font-bold text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 px-3 py-1.5 rounded-full transition flex items-center gap-1">
+            他の週を見る &gt;
+          </button>
+        </div>
+      </section>
+
+      <!-- 今月の勤務合計カード -->
+      <section class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-2">
+          <span class="inline-block text-xs font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full"><span id="monthCardLabel">12月</span>の勤務合計</span>
+          <button type="button" id="openPastMonthsBtnFromInput" class="text-xs font-bold text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 px-3 py-1 rounded-full transition flex items-center gap-1">
+            他の月を見る &gt;
+          </button>
+        </div>
+        <div class="flex items-end justify-between gap-2">
+          <div class="text-2xl font-extrabold text-gray-900 leading-none">
+            <span id="monthCardTotalHours">0</span><span class="text-sm font-bold ml-0.5 mr-1">時間</span>
+            <span id="monthCardTotalMinutes">00</span><span class="text-sm font-bold ml-0.5">分</span>
+          </div>
+          <div class="text-right">
+            <div class="text-[11px] font-bold text-gray-500">給与支給見込（時給分）</div>
+            <div class="text-lg font-extrabold text-teal-700"><span id="monthCardBaseWage">0</span>円</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 当月の勤務履歴一覧 -->
+      <section class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-extrabold text-gray-800 flex items-center gap-2">
+            <span id="historyMonthLabel">12月</span>の勤務履歴
+            <span id="historyCountBadge" class="text-[11px] font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">0件</span>
+          </h2>
+        </div>
+        <div id="historyList" class="divide-y divide-gray-100"></div>
+        <div id="historyEmpty" class="text-center py-8 text-sm text-gray-400 font-medium">
+          この月の勤務履歴はまだありません。
+        </div>
+      </section>
+    </main>
+
+    <!-- ===================================== -->
+    <!-- TAB 2: 累計課税支給額 -->
+    <!-- ===================================== -->
+    <main id="tab-summary" class="tab-content hidden space-y-4">
+
+      <!-- 年間累計課税支給額＆年収の壁（2026年10月以降対象：110万・130万） -->
+      <section class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <span class="inline-block text-xs font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full"><span id="summaryYearTitle">2026年</span> 年間累計課税支給額</span>
+          <span class="text-xs font-bold text-gray-500">1月〜12月合計</span>
+        </div>
+
+        <div class="bg-[#0f766e] text-white rounded-2xl p-4 mb-4 shadow-sm">
+          <div class="text-xs font-bold text-teal-100 mb-1">年間累計（課税対象）</div>
+          <div class="text-3xl sm:text-4xl font-extrabold tracking-tight"><span id="yearTaxablePay">0</span><span class="text-base font-bold ml-1">円</span></div>
+        </div>
+      </section>
+
+      <!-- 選択月の支給内訳カード -->
+      <section class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <span class="inline-block text-xs font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full"><span id="summaryMonthTitle">2026年12月</span>の支給内訳</span>
+          <button type="button" id="openPastMonthsBtn" class="text-xs font-bold text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 px-3 py-1 rounded-full transition flex items-center gap-1">
+            他の月を見る &gt;
+          </button>
+        </div>
+
+        <div class="space-y-2 text-sm">
+          <div class="flex justify-between py-1.5 border-b border-gray-100">
+            <span class="text-gray-600 font-medium">給与支給額（出勤・有給）</span>
+            <span class="font-bold text-gray-900"><span id="monthBaseWage">0</span>円</span>
+          </div>
+          <div class="flex justify-between py-1.5 border-b border-gray-100">
+            <span class="text-gray-600 font-medium">固定支給費（課税分）</span>
+            <span class="font-bold text-gray-900"><span id="monthAllowTaxable">0</span>円</span>
+          </div>
+          <div class="flex justify-between py-1.5 border-b border-gray-100">
+            <span class="text-gray-600 font-medium">固定支給費（非課税分）</span>
+            <span class="font-bold text-gray-900"><span id="monthAllowNonTaxable">0</span>円</span>
+          </div>
+          <div class="flex justify-between py-1.5 border-b border-gray-100 bg-teal-50/50 px-2 rounded-lg">
+            <span class="text-teal-800 font-bold">当月の課税支給額</span>
+            <span class="font-extrabold text-teal-800"><span id="monthTaxablePay">0</span>円</span>
+          </div>
+          <div class="flex justify-between py-1.5 border-b border-gray-100">
+            <span class="text-gray-600 font-medium">固定差し引き費用合計</span>
+            <span class="font-bold text-rose-600">-<span id="monthDeductions">0</span>円</span>
+          </div>
+          <div class="flex justify-between pt-2">
+            <span class="text-gray-900 font-extrabold">手取り見込額</span>
+            <span class="text-xl font-extrabold text-[#0f766e]"><span id="monthNetPay">0</span>円</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 年間月別一覧カード -->
+      <section class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-5">
+        <h3 class="text-sm font-extrabold text-gray-800 mb-3"><span id="monthlyListYearTitle">2026年</span> 月別一覧</h3>
+        <div id="monthlySummaryList" class="space-y-2">
+          <!-- JSで1月〜12月を描画 -->
+        </div>
+      </section>
+    </main>
+
+    <!-- ===================================== -->
+    <!-- TAB 3: 基本設定 -->
+    <!-- ===================================== -->
+    <main id="tab-settings" class="tab-content hidden space-y-4">
+
+      <section class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-5 space-y-5">
+        <!-- 時給・端数処理 -->
+        <div>
+          <span class="inline-block text-xs font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full mb-3">時給・端数処理</span>
+          <div class="grid grid-cols-2 gap-3 mb-3">
+            <div>
+              <label for="settingNormalWage" class="block text-xs font-bold text-gray-600 mb-1">通常時給（円）</label>
+              <input type="number" id="settingNormalWage" min="0" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-base font-bold text-gray-900 focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
+            </div>
+            <div>
+              <label for="settingHolidayWage" class="block text-xs font-bold text-gray-600 mb-1">休日出勤の時給（円）</label>
+              <input type="number" id="settingHolidayWage" min="0" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-base font-bold text-gray-900 focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
+            </div>
+          </div>
+
+          <!-- 時給計算の区切り（端数処理・切り捨て：1分・5分・10分・15分・30分単位） -->
+          <div class="bg-teal-50/70 border border-teal-200 rounded-xl p-3">
+            <label for="settingRoundingUnit" class="block text-xs font-bold text-teal-800 mb-1">時給計算の区切り（端数処理・切り捨て）</label>
+            <select id="settingRoundingUnit" class="w-full px-3 py-2.5 rounded-xl border border-teal-300 bg-white text-sm font-bold text-gray-900 focus:ring-2 focus:ring-teal-500">
+              <option value="1">1分単位</option>
+              <option value="5">5分単位</option>
+              <option value="10">10分単位</option>
+              <option value="15">15分単位</option>
+              <option value="30">30分単位</option>
+            </select>
+            <p class="text-[11px] text-teal-700 mt-1">※設定した単位未満の分数は切り捨てて労働時間・支給額に反映されます。</p>
+          </div>
+        </div>
+
+        <hr class="border-gray-100">
+
+        <!-- 有給休暇の勤務時間（1日分：1〜8時間、0.5時間刻み） -->
+        <div>
+          <label for="settingPaidLeaveHours" class="block text-xs font-bold text-gray-600 mb-1.5">有給休暇の勤務時間（1日分）</label>
+          <select id="settingPaidLeaveHours" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 bg-white text-sm font-bold text-gray-900 focus:ring-2 focus:ring-teal-500">
+            <option value="1">1時間</option>
+            <option value="1.5">1.5時間</option>
+            <option value="2">2時間</option>
+            <option value="2.5">2.5時間</option>
+            <option value="3">3時間</option>
+            <option value="3.5">3.5時間</option>
+            <option value="4">4時間</option>
+            <option value="4.5">4.5時間</option>
+            <option value="5">5時間</option>
+            <option value="5.5">5.5時間</option>
+            <option value="6">6時間</option>
+            <option value="6.5">6.5時間</option>
+            <option value="7">7時間</option>
+            <option value="7.5">7.5時間</option>
+            <option value="8">8時間</option>
+          </select>
+        </div>
+
+        <hr class="border-gray-100">
+
+        <!-- 固定支給費セクション（初期値「交通費」：月額固定／出勤日数額・課税／非課税・項目追加削除） -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="inline-block text-xs font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full">固定支給費（交通費など）</span>
+            <button type="button" id="addAllowanceBtn" class="text-xs font-bold text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 px-2.5 py-1 rounded-lg transition">＋ 固定支給費を追加</button>
+          </div>
+          <div id="allowancesContainer" class="space-y-2.5">
+            <!-- JSで描画 -->
+          </div>
+        </div>
+
+        <hr class="border-gray-100">
+
+        <!-- 固定差し引き費用セクション（初期値「駐車場利用料金」：月額固定／出勤日数額・項目追加削除） -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="inline-block text-xs font-bold text-rose-700 bg-rose-50 px-2.5 py-1 rounded-full">固定差し引き費用（駐車場利用料金など）</span>
+            <button type="button" id="addDeductionBtn" class="text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2.5 py-1 rounded-lg transition">＋ 固定差し引き費用を追加</button>
+          </div>
+          <div id="deductionsContainer" class="space-y-2.5">
+            <!-- JSで描画 -->
+          </div>
+        </div>
+
+        <!-- 保存ボタン -->
+        <button type="button" id="saveSettingsBtn" class="w-full py-3.5 rounded-2xl bg-[#0f766e] hover:bg-teal-800 active:scale-[0.98] text-white font-extrabold text-base shadow-md transition">
+          この設定内容で保存する
+        </button>
+      </section>
+
+      <!-- データ管理カード -->
+      <section class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-5 space-y-3">
+        <span class="inline-block text-xs font-bold text-gray-600 bg-gray-100 px-2.5 py-1 rounded-full">データ管理（バックアップ・復元・リセット）</span>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="exportBackupBtn" class="py-3 px-2 rounded-xl border border-teal-300 bg-teal-50 text-teal-800 text-xs sm:text-sm font-bold hover:bg-teal-100 transition">
+            データバックアップ保存
+          </button>
+          <label class="py-3 px-2 rounded-xl border border-gray-300 bg-white text-gray-700 text-xs sm:text-sm font-bold hover:bg-gray-50 transition text-center cursor-pointer flex items-center justify-center">
+            データ復元
+            <input type="file" id="importBackupInput" accept=".json" class="hidden">
+          </label>
+        </div>
+        <button type="button" id="resetAllBtn" class="w-full py-2.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-bold hover:bg-rose-100 transition">
+          全データリセット
+        </button>
+      </section>
+    </main>
+
+  </div>
+
+  <!-- ===================================== -->
+  <!-- MODALS（確認・他の週・他の月） -->
+  <!-- ===================================== -->
+
+  <!-- 確認モーダル -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5">
+      <h3 id="confirmModalTitle" class="text-base font-extrabold text-gray-900 mb-2">確認</h3>
+      <p id="confirmModalMessage" class="text-sm text-gray-600 mb-5 leading-relaxed"></p>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" id="confirmCancelBtn" class="py-2.5 rounded-xl border border-gray-300 bg-white text-gray-700 font-bold text-sm hover:bg-gray-50">キャンセル</button>
+        <button type="button" id="confirmOkBtn" class="py-2.5 rounded-xl bg-[#0f766e] text-white font-bold text-sm hover:bg-teal-800">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 他の週を見るモーダル -->
+  <div id="pastWeeksModal" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full max-h-[80vh] flex flex-col">
+      <div class="flex items-center justify-between p-4 border-b border-gray-100">
+        <h3 class="text-base font-extrabold text-gray-900">過去の週の勤務合計</h3>
+        <button type="button" class="close-modal-btn text-gray-400 hover:text-gray-700 p-1" data-target="pastWeeksModal" aria-label="閉じる">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="pastWeeksContent" class="p-4 overflow-y-auto space-y-2.5"></div>
+    </div>
+  </div>
+
+  <!-- 他の月を見るモーダル -->
+  <div id="pastMonthsModal" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full max-h-[80vh] flex flex-col">
+      <div class="flex items-center justify-between p-4 border-b border-gray-100">
+        <h3 class="text-base font-extrabold text-gray-900"><span id="pastMonthsYearLabel">2026年</span> 月別一覧</h3>
+        <button type="button" class="close-modal-btn text-gray-400 hover:text-gray-700 p-1" data-target="pastMonthsModal" aria-label="閉じる">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="pastMonthsContent" class="p-4 overflow-y-auto space-y-2.5"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ==========================================
+      // ストレージキー＆デフォルト設定定義
+      // ==========================================
+      const STORAGE_KEY_RECORDS = 'fuyou_kintai_records_v4';
+      const STORAGE_KEY_SETTINGS = 'fuyou_kintai_settings_v4';
+
+      const DEFAULT_SETTINGS = {
+        normalWage: 1140,
+        holidayWage: 1425,
+        roundingUnit: 1, // 1, 5, 10, 15, 30
+        paidLeaveHours: 5,
+        allowances: [
+          { name: '交通費', amount: 0, type: 'monthly', tax: 'non-taxable' }
+        ],
+        deductions: [
+          { name: '駐車場利用料金', amount: 0, type: 'monthly' }
+        ]
+      };
+
+      const now = new Date();
+      let state = {
+        viewYear: now.getFullYear(),
+        viewMonth: now.getMonth() + 1,
+        workType: 'work',
+        isManualDuration: false,
+        manualMinutesTotal: 0,
+        settings: loadSettings(),
+        records: loadRecords(),
+        confirmCallback: null
+      };
+
+      // ==========================================
+      // localStorage 読み込み・保存処理
+      // ==========================================
+      function loadSettings() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY_SETTINGS);
+          if (!raw) return JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+          const parsed = JSON.parse(raw);
+          const merged = Object.assign(JSON.parse(JSON.stringify(DEFAULT_SETTINGS)), parsed);
+          if (!Array.isArray(merged.allowances) || merged.allowances.length === 0) {
+            merged.allowances = JSON.parse(JSON.stringify(DEFAULT_SETTINGS.allowances));
+          }
+          if (!Array.isArray(merged.deductions) || merged.deductions.length === 0) {
+            merged.deductions = JSON.parse(JSON.stringify(DEFAULT_SETTINGS.deductions));
+          }
+          return merged;
+        } catch (e) {
+          return JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+        }
+      }
+
+      function saveSettings() {
+        try {
+          localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(state.settings));
+        } catch (e) {
+          showToast('設定の保存に失敗しました');
+        }
+      }
+
+      function loadRecords() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY_RECORDS);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveRecords() {
+        try {
+          localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(state.records));
+        } catch (e) {
+          showToast('勤務データの保存に失敗しました');
+        }
+      }
+
+      // ==========================================
+      // ヘルパー関数
+      // ==========================================
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.classList.remove('hidden');
+        clearTimeout(toast._timer);
+        toast._timer = setTimeout(() => toast.classList.add('hidden'), 2400);
+      }
+
+      function formatYen(num) {
+        return Math.round(num || 0).toLocaleString('ja-JP');
+      }
+
+      function pad2(n) {
+        return String(n).padStart(2, '0');
+      }
+
+      function escapeAttr(str) {
+        return String(str || '').replace(/"/g, '&quot;');
+      }
+
+      function getTodayStr() {
+        const d = new Date();
+        return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+      }
+
+      // 4桁数字（例：0830, 1715）を分単位に変換
+      function parse4DigitTime(str) {
+        if (!str || !/^\d{4}$/.test(str)) return null;
+        const h = parseInt(str.slice(0, 2), 10);
+        const m = parseInt(str.slice(2, 4), 10);
+        if (h < 0 || h > 23 || m < 0 || m > 59) return null;
+        return h * 60 + m;
+      }
+
+      function formatMinutesToHM(totalMin) {
+        const mins = Math.max(0, Math.round(totalMin || 0));
+        return { h: Math.floor(mins / 60), m: mins % 60 };
+      }
+
+      // 時給計算の区切り（端数処理・切り捨て）
+      function applyRounding(totalMin) {
+        const unit = parseInt(state.settings.roundingUnit, 10) || 1;
+        if (unit <= 1) return Math.max(0, Math.round(totalMin));
+        return Math.floor(Math.max(0, totalMin) / unit) * unit;
+      }
+
+      function openConfirm(title, message, onOk) {
+        document.getElementById('confirmModalTitle').textContent = title;
+        document.getElementById('confirmModalMessage').textContent = message;
+        state.confirmCallback = onOk;
+        document.getElementById('confirmModal').classList.remove('hidden');
+      }
+
+      // ==========================================
+      // 労働時間・給与・月間/年間集計計算
+      // ==========================================
+      function getCurrentHourlyRate() {
+        const isHoliday = document.getElementById('isHoliday').checked;
+        return isHoliday ? (Number(state.settings.holidayWage) || 0) : (Number(state.settings.normalWage) || 0);
+      }
+
+      function calculateLiveDuration() {
+        const breakMin = parseInt(document.getElementById('breakMinutes').value, 10) || 0;
+        const rate = getCurrentHourlyRate();
+
+        document.getElementById('currentRateLabel').textContent = `@${formatYen(rate)}円`;
+        document.getElementById('roundingBadge').textContent = `区切り: ${state.settings.roundingUnit}分単位`;
+
+        let rawMin = 0;
+
+        if (state.isManualDuration) {
+          rawMin = state.manualMinutesTotal;
+        } else if (state.workType === 'paid') {
+          rawMin = (Number(state.settings.paidLeaveHours) || 0) * 60;
+        } else if (state.workType === 'absent') {
+          rawMin = 0;
+        } else {
+          const sVal = document.getElementById('startTime').value.trim();
+          const eVal = document.getElementById('endTime').value.trim();
+          const sMin = parse4DigitTime(sVal);
+          const eMin = parse4DigitTime(eVal);
+          if (sMin !== null && eMin !== null && eMin > sMin) {
+            rawMin = Math.max(0, (eMin - sMin) - breakMin);
+          }
+        }
+
+        const effectiveMin = state.isManualDuration ? rawMin : applyRounding(rawMin);
+        const { h, m } = formatMinutesToHM(effectiveMin);
+        const pay = Math.round((effectiveMin / 60) * rate);
+
+        document.getElementById('calcHours').textContent = h;
+        document.getElementById('calcMinutes').textContent = pad2(m);
+        document.getElementById('calcPay').textContent = `${formatYen(pay)}円`;
+
+        const manualBadge = document.getElementById('manualBadge');
+        if (state.isManualDuration) {
+          manualBadge.classList.remove('hidden');
+        } else {
+          manualBadge.classList.add('hidden');
+        }
+
+        return { effectiveMin, pay, rate };
+      }
+
+      // 日曜始まり〜土曜終わりの週範囲を取得
+      function getWeekRange(dateStr) {
+        const parts = dateStr.split('-').map(Number);
+        const d = new Date(parts[0], parts[1] - 1, parts[2]);
+        const day = d.getDay();
+        const start = new Date(d);
+        start.setDate(d.getDate() - day);
+        const end = new Date(start);
+        end.setDate(start.getDate() + 6);
+        return { start, end };
+      }
+
+      function toDateStr(d) {
+        return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+      }
+
+      function formatMDW(d) {
+        const days = ['日', '月', '火', '水', '木', '金', '土'];
+        return `${d.getMonth() + 1}/${d.getDate()}(${days[d.getDay()]})`;
+      }
+
+      function getMonthStats(year, month) {
+        const prefix = `${year}-${pad2(month)}-`;
+        const recs = state.records.filter(r => r.date.startsWith(prefix));
+        const workDays = recs.filter(r => r.type === 'work').length;
+        const baseWage = recs.reduce((sum, r) => sum + (Number(r.pay) || 0), 0);
+        const totalMinutes = recs.reduce((sum, r) => sum + (Number(r.minutes) || 0), 0);
+
+        // 固定支給費（課税／非課税・月額固定／出勤日数額）
+        let allowTaxable = 0;
+        let allowNonTaxable = 0;
+        if (recs.length > 0) {
+          (state.settings.allowances || []).forEach(a => {
+            const amt = Number(a.amount) || 0;
+            const calc = a.type === 'daily' ? amt * workDays : amt;
+            if (a.tax === 'taxable') {
+              allowTaxable += calc;
+            } else {
+              allowNonTaxable += calc;
+            }
+          });
+        }
+
+        // 固定差し引き費用（月額固定／出勤日数額）
+        let deductions = 0;
+        if (recs.length > 0) {
+          (state.settings.deductions || []).forEach(d => {
+            const amt = Number(d.amount) || 0;
+            deductions += d.type === 'daily' ? amt * workDays : amt;
+          });
+        }
+
+        const taxablePay = baseWage + allowTaxable;
+        const netPay = baseWage + allowTaxable + allowNonTaxable - deductions;
+
+        return {
+          records: recs,
+          workDays,
+          totalMinutes,
+          baseWage,
+          allowTaxable,
+          allowNonTaxable,
+          taxablePay,
+          deductions,
+          netPay
+        };
+      }
+
+      // ==========================================
+      // 画面描画処理
+      // ==========================================
+      function renderAll() {
+        document.getElementById('headerYear').textContent = `${state.viewYear}年`;
+        document.getElementById('headerMonth').textContent = `${state.viewMonth}月`;
+        calculateLiveDuration();
+        renderCurrentWeekSummary();
+        renderMonthCardSummary();
+        renderHistory();
+        renderSummaryTab();
+      }
+
+      function renderCurrentWeekSummary() {
+        const refDateStr = getTodayStr();
+        const { start, end } = getWeekRange(refDateStr);
+        const startStr = toDateStr(start);
+        const endStr = toDateStr(end);
+
+        document.getElementById('weekRangeText').textContent = `${formatMDW(start)} 〜 ${formatMDW(end)}`;
+
+        const weekMin = state.records
+          .filter(r => r.date >= startStr && r.date <= endStr && r.type !== 'absent')
+          .reduce((sum, r) => sum + (Number(r.minutes) || 0), 0);
+
+        const { h, m } = formatMinutesToHM(weekMin);
+        document.getElementById('weekTotalHours').textContent = h;
+        document.getElementById('weekTotalMinutes').textContent = pad2(m);
+
+        const limitMin = 20 * 60;
+        const remainMin = Math.max(0, limitMin - weekMin);
+        const remHM = formatMinutesToHM(remainMin);
+        document.getElementById('weekRemainingText').textContent =
+          weekMin >= limitMin ? '週20時間に到達しました' : `あと ${remHM.h}時間${pad2(remHM.m)}分`;
+
+        const pct = Math.min(100, (weekMin / limitMin) * 100);
+        const bar = document.getElementById('weekProgressBar');
+        bar.style.width = `${pct}%`;
+        bar.className = `h-full rounded-full transition-all duration-300 ${pct >= 100 ? 'bg-rose-500' : pct >= 85 ? 'bg-amber-500' : 'bg-teal-500'}`;
+      }
+
+      function renderMonthCardSummary() {
+        document.getElementById('monthCardLabel').textContent = `${state.viewMonth}月`;
+        const st = getMonthStats(state.viewYear, state.viewMonth);
+        const { h, m } = formatMinutesToHM(st.totalMinutes);
+        document.getElementById('monthCardTotalHours').textContent = h;
+        document.getElementById('monthCardTotalMinutes').textContent = pad2(m);
+        document.getElementById('monthCardBaseWage').textContent = formatYen(st.baseWage);
+      }
+
+      function renderHistory() {
+        document.getElementById('historyMonthLabel').textContent = `${state.viewMonth}月`;
+        const prefix = `${state.viewYear}-${pad2(state.viewMonth)}-`;
+        const list = state.records
+          .filter(r => r.date.startsWith(prefix))
+          .sort((a, b) => b.date.localeCompare(a.date));
+
+        document.getElementById('historyCountBadge').textContent = `${list.length}件`;
+        const container = document.getElementById('historyList');
+        const empty = document.getElementById('historyEmpty');
+        container.innerHTML = '';
+
+        if (list.length === 0) {
+          empty.classList.remove('hidden');
+          return;
+        }
+        empty.classList.add('hidden');
+
+        list.forEach(rec => {
+          const dParts = rec.date.split('-').map(Number);
+          const dObj = new Date(dParts[0], dParts[1] - 1, dParts[2]);
+          const dateLabel = formatMDW(dObj);
+          const typeLabel = rec.type === 'work' ? '出勤' : rec.type === 'paid' ? '有給' : '欠勤';
+          const badgeClass = rec.type === 'work'
+            ? 'bg-teal-50 text-teal-700 border-teal-200'
+            : rec.type === 'paid'
+              ? 'bg-amber-50 text-amber-700 border-amber-200'
+              : 'bg-gray-100 text-gray-500 border-gray-200';
+          const { h, m } = formatMinutesToHM(rec.minutes);
+
+          const row = document.createElement('div');
+          row.className = 'py-3 flex items-center justify-between gap-2';
+          row.innerHTML = `
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-xs font-extrabold text-gray-800 whitespace-nowrap">${dateLabel}</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full border ${badgeClass} whitespace-nowrap">${typeLabel}</span>
+              <div class="text-xs text-gray-600 font-medium truncate">
+                ${h}時間${pad2(m)}分
+                ${rec.isManual ? '<span class="text-[10px] text-amber-600 ml-1">(手入力)</span>' : ''}
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="text-sm font-extrabold text-gray-900 mr-1">${formatYen(rec.pay)}円</span>
+              <button type="button" class="edit-rec-btn text-xs font-bold text-teal-700 bg-teal-50 hover:bg-teal-100 px-2 py-1 rounded-lg" data-date="${rec.date}">編集</button>
+              <button type="button" class="del-rec-btn text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-2 py-1 rounded-lg" data-date="${rec.date}">削除</button>
+            </div>
+          `;
+          container.appendChild(row);
+        });
+
+        container.querySelectorAll('.edit-rec-btn').forEach(btn => {
+          btn.addEventListener('click', () => loadRecordIntoForm(btn.dataset.date));
+        });
+
+        container.querySelectorAll('.del-rec-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const targetDate = btn.dataset.date;
+            openConfirm('記録の削除', `${targetDate} の勤務データを削除しますか？`, () => {
+              state.records = state.records.filter(r => r.date !== targetDate);
+              saveRecords();
+              renderAll();
+              showToast('削除しました');
+            });
+          });
+        });
+      }
+
+      function renderSummaryTab() {
+        document.getElementById('summaryYearTitle').textContent = `${state.viewYear}年`;
+        document.getElementById('summaryMonthTitle').textContent = `${state.viewYear}年${state.viewMonth}月`;
+        document.getElementById('monthlyListYearTitle').textContent = `${state.viewYear}年`;
+
+        const mStats = getMonthStats(state.viewYear, state.viewMonth);
+        document.getElementById('monthBaseWage').textContent = formatYen(mStats.baseWage);
+        document.getElementById('monthAllowTaxable').textContent = formatYen(mStats.allowTaxable);
+        document.getElementById('monthAllowNonTaxable').textContent = formatYen(mStats.allowNonTaxable);
+        document.getElementById('monthTaxablePay').textContent = formatYen(mStats.taxablePay);
+        document.getElementById('monthDeductions').textContent = formatYen(mStats.deductions);
+        document.getElementById('monthNetPay').textContent = formatYen(mStats.netPay);
+
+        // 1月〜12月の集計と月別一覧
+        let yearTaxable = 0;
+        const listContainer = document.getElementById('monthlySummaryList');
+        listContainer.innerHTML = '';
+
+        for (let m = 1; m <= 12; m++) {
+          const st = getMonthStats(state.viewYear, m);
+          yearTaxable += st.taxablePay;
+
+          const row = document.createElement('div');
+          row.className = `p-3 rounded-xl border ${m === state.viewMonth ? 'bg-teal-50/50 border-teal-300' : 'bg-gray-50 border-gray-200'}`;
+          row.innerHTML = `
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-sm font-extrabold text-gray-900">${m}月</span>
+              <span class="text-sm font-extrabold text-[#0f766e]">課税 ${formatYen(st.taxablePay)}円</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1 text-[11px] text-gray-600">
+              <div>非課税: <span class="font-bold text-gray-800">${formatYen(st.allowNonTaxable)}円</span></div>
+              <div>差引: <span class="font-bold text-rose-600">-${formatYen(st.deductions)}円</span></div>
+              <div class="text-right">手取り: <span class="font-bold text-gray-900">${formatYen(st.netPay)}円</span></div>
+            </div>
+          `;
+          listContainer.appendChild(row);
+        }
+
+        document.getElementById('yearTaxablePay').textContent = formatYen(yearTaxable);
+      }
+
+      // ==========================================
+      // 基本設定フォーム描画・入力取得
+      // ==========================================
+      function renderSettingsForm() {
+        document.getElementById('settingNormalWage').value = state.settings.normalWage;
+        document.getElementById('settingHolidayWage').value = state.settings.holidayWage;
+        document.getElementById('settingRoundingUnit').value = String(state.settings.roundingUnit || 1);
+        document.getElementById('settingPaidLeaveHours').value = String(state.settings.paidLeaveHours || 5);
+
+        // 固定支給費の描画
+        const allowContainer = document.getElementById('allowancesContainer');
+        allowContainer.innerHTML = '';
+        (state.settings.allowances || []).forEach((a, idx) => {
+          const row = document.createElement('div');
+          row.className = 'p-3 rounded-xl bg-teal-50/40 border border-teal-200 space-y-2';
+          row.innerHTML = `
+            <div class="flex items-center gap-2">
+              <input type="text" class="allow-name flex-1 px-3 py-2 rounded-lg border border-gray-300 bg-white text-sm font-bold text-gray-900" placeholder="項目名（例：交通費）" value="${escapeAttr(a.name)}">
+              <input type="number" class="allow-amount w-24 px-2.5 py-2 rounded-lg border border-gray-300 bg-white text-sm font-bold text-gray-900 text-right" placeholder="金額" min="0" value="${Number(a.amount) || 0}">
+              <button type="button" class="del-allow-btn p-1.5 rounded-lg text-rose-500 hover:bg-rose-50" data-idx="${idx}" aria-label="削除">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+              </button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <select class="allow-type px-2.5 py-1.5 rounded-lg border border-gray-300 bg-white text-xs font-bold text-gray-800">
+                <option value="monthly" ${a.type !== 'daily' ? 'selected' : ''}>月額固定</option>
+                <option value="daily" ${a.type === 'daily' ? 'selected' : ''}>出勤日数額</option>
+              </select>
+              <select class="allow-tax px-2.5 py-1.5 rounded-lg border border-gray-300 bg-white text-xs font-bold text-gray-800">
+                <option value="non-taxable" ${a.tax !== 'taxable' ? 'selected' : ''}>非課税</option>
+                <option value="taxable" ${a.tax === 'taxable' ? 'selected' : ''}>課税</option>
+              </select>
+            </div>
+          `;
+          allowContainer.appendChild(row);
+        });
+
+        allowContainer.querySelectorAll('.del-allow-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            captureSettingsInputs();
+            state.settings.allowances.splice(parseInt(btn.dataset.idx, 10), 1);
+            renderSettingsForm();
+          });
+        });
+
+        // 固定差し引き費用の描画
+        const dedContainer = document.getElementById('deductionsContainer');
+        dedContainer.innerHTML = '';
+        (state.settings.deductions || []).forEach((d, idx) => {
+          const row = document.createElement('div');
+          row.className = 'p-3 rounded-xl bg-rose-50/40 border border-rose-200 space-y-2';
+          row.innerHTML = `
+            <div class="flex items-center gap-2">
+              <input type="text" class="ded-name flex-1 px-3 py-2 rounded-lg border border-gray-300 bg-white text-sm font-bold text-gray-900" placeholder="項目名（例：駐車場利用料金）" value="${escapeAttr(d.name)}">
+              <input type="number" class="ded-amount w-24 px-2.5 py-2 rounded-lg border border-gray-300 bg-white text-sm font-bold text-gray-900 text-right" placeholder="金額" min="0" value="${Number(d.amount) || 0}">
+              <button type="button" class="del-ded-btn p-1.5 rounded-lg text-rose-500 hover:bg-rose-50" data-idx="${idx}" aria-label="削除">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+              </button>
+            </div>
+            <div>
+              <select class="ded-type w-full px-2.5 py-1.5 rounded-lg border border-gray-300 bg-white text-xs font-bold text-gray-800">
+                <option value="monthly" ${d.type !== 'daily' ? 'selected' : ''}>月額固定</option>
+                <option value="daily" ${d.type === 'daily' ? 'selected' : ''}>出勤日数額</option>
+              </select>
+            </div>
+          `;
+          dedContainer.appendChild(row);
+        });
+
+        dedContainer.querySelectorAll('.del-ded-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            captureSettingsInputs();
+            state.settings.deductions.splice(parseInt(btn.dataset.idx, 10), 1);
+            renderSettingsForm();
+          });
+        });
+      }
+
+      function captureSettingsInputs() {
+        const allowNames = Array.from(document.querySelectorAll('.allow-name')).map(i => i.value);
+        const allowAmounts = Array.from(document.querySelectorAll('.allow-amount')).map(i => Number(i.value) || 0);
+        const allowTypes = Array.from(document.querySelectorAll('.allow-type')).map(i => i.value);
+        const allowTaxes = Array.from(document.querySelectorAll('.allow-tax')).map(i => i.value);
+        state.settings.allowances = allowNames.map((n, i) => ({
+          name: n,
+          amount: allowAmounts[i],
+          type: allowTypes[i],
+          tax: allowTaxes[i]
+        }));
+
+        const dedNames = Array.from(document.querySelectorAll('.ded-name')).map(i => i.value);
+        const dedAmounts = Array.from(document.querySelectorAll('.ded-amount')).map(i => Number(i.value) || 0);
+        const dedTypes = Array.from(document.querySelectorAll('.ded-type')).map(i => i.value);
+        state.settings.deductions = dedNames.map((n, i) => ({
+          name: n,
+          amount: dedAmounts[i],
+          type: dedTypes[i]
+        }));
+      }
+
+      // 履歴行の「編集」からフォームへ読み込み
+      function loadRecordIntoForm(dateStr) {
+        const rec = state.records.find(r => r.date === dateStr);
+        if (!rec) return;
+
+        // 勤怠入力タブに切り替え
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          const isInput = b.dataset.tab === 'input';
+          b.className = isInput
+            ? 'tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold text-center transition shadow-sm border border-[#0f766e] bg-[#0f766e] text-white'
+            : 'tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold text-center transition shadow-sm border border-gray-200 bg-white text-gray-600 hover:bg-gray-50';
+        });
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+        document.getElementById('tab-input').classList.remove('hidden');
+
+        document.getElementById('workDate').value = rec.date;
+        const displayBtn = document.getElementById('workDateDisplayBtn');
+        const digitsEl = document.getElementById('workDateDigits');
+        if (displayBtn) {
+          displayBtn.textContent = rec.date.replace(/-/g, '/');
+          displayBtn.classList.remove('hidden');
+        }
+        if (digitsEl) {
+          digitsEl.value = rec.date.slice(2).replace(/-/g, '');
+          digitsEl.classList.add('hidden');
+        }
+        setWorkType(rec.type);
+        document.getElementById('startTime').value = rec.startTime || '';
+        document.getElementById('endTime').value = rec.endTime || '';
+        document.getElementById('breakMinutes').value = String(rec.breakMinutes || 0);
+        document.getElementById('isHoliday').checked = !!rec.isHoliday;
+
+        if (rec.isManual) {
+          state.isManualDuration = true;
+          state.manualMinutesTotal = Number(rec.minutes) || 0;
+        } else {
+          state.isManualDuration = false;
+        }
+
+        calculateLiveDuration();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        showToast(`${rec.date} を編集欄に読み込みました`);
+      }
+
+      function setWorkType(type) {
+        state.workType = type;
+        document.querySelectorAll('.work-type-btn').forEach(btn => {
+          const active = btn.dataset.type === type;
+          btn.className = active
+            ? 'work-type-btn py-2.5 rounded-xl text-sm font-bold border transition bg-[#0f766e] text-white border-[#0f766e] shadow-sm'
+            : 'work-type-btn py-2.5 rounded-xl text-sm font-bold border transition bg-white text-gray-600 border-gray-200 hover:bg-gray-50';
+        });
+
+        const timeArea = document.getElementById('timeInputArea');
+        const holArea = document.getElementById('holidayCheckArea');
+        if (type === 'work') {
+          timeArea.classList.remove('hidden');
+          holArea.classList.remove('hidden');
+        } else {
+          timeArea.classList.add('hidden');
+          holArea.classList.add('hidden');
+        }
+        calculateLiveDuration();
+      }
+
+      function openPastMonthsModal() {
+        document.getElementById('pastMonthsYearLabel').textContent = `${state.viewYear}年`;
+        const container = document.getElementById('pastMonthsContent');
+        container.innerHTML = '';
+        for (let m = 1; m <= 12; m++) {
+          const st = getMonthStats(state.viewYear, m);
+          const { h, m: mm } = formatMinutesToHM(st.totalMinutes);
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between p-3 rounded-xl bg-gray-50 border border-gray-200';
+          row.innerHTML = `
+            <div>
+              <div class="text-sm font-extrabold text-gray-900">${m}月</div>
+              <div class="text-xs font-medium text-gray-500">${h}時間${pad2(mm)}分（${st.records.length}件）</div>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-gray-500">課税支給額</div>
+              <div class="text-sm font-extrabold text-[#0f766e]">${formatYen(st.taxablePay)}円</div>
+            </div>
+          `;
+          container.appendChild(row);
+        }
+        document.getElementById('pastMonthsModal').classList.remove('hidden');
+      }
+
+      // ==========================================
+      // イベントリスナー登録
+      // ==========================================
+      function initEvents() {
+        // 勤務日は当日デフォルト（日付表示タップで6桁入力／カレンダー選択）
+        const todayStr = getTodayStr();
+        const workDateInput = document.getElementById('workDate');
+        const workDateDisplayBtn = document.getElementById('workDateDisplayBtn');
+        const workDateDigitsInput = document.getElementById('workDateDigits');
+        const openCalendarBtn = document.getElementById('openCalendarBtn');
+
+        function syncWorkDateDisplay(dateStr) {
+          if (!dateStr) return;
+          workDateInput.value = dateStr;
+          if (workDateDisplayBtn) {
+            workDateDisplayBtn.textContent = dateStr.replace(/-/g, '/');
+          }
+          if (workDateDigitsInput) {
+            workDateDigitsInput.value = dateStr.slice(2).replace(/-/g, '');
+          }
+        }
+
+        function finishDateDigitsEdit(applyValue) {
+          if (!workDateDigitsInput || !workDateDisplayBtn) return;
+          const normalized = workDateDigitsInput.value
+            .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+            .replace(/[^0-9]/g, '')
+            .slice(0, 8);
+          workDateDigitsInput.value = normalized;
+
+          if (applyValue && (normalized.length === 8 || normalized.length === 6)) {
+            let fullYear, mm, dd;
+            if (normalized.length === 8) {
+              fullYear = parseInt(normalized.slice(0, 4), 10);
+              mm = parseInt(normalized.slice(4, 6), 10);
+              dd = parseInt(normalized.slice(6, 8), 10);
+            } else {
+              fullYear = 2000 + parseInt(normalized.slice(0, 2), 10);
+              mm = parseInt(normalized.slice(2, 4), 10);
+              dd = parseInt(normalized.slice(4, 6), 10);
+            }
+            const testDate = new Date(fullYear, mm - 1, dd);
+            if (
+              testDate.getFullYear() === fullYear &&
+              testDate.getMonth() === mm - 1 &&
+              testDate.getDate() === dd
+            ) {
+              const newDateStr = `${fullYear}-${pad2(mm)}-${pad2(dd)}`;
+              syncWorkDateDisplay(newDateStr);
+              showToast(`勤務日を ${fullYear}/${pad2(mm)}/${pad2(dd)} に設定しました`);
+            } else {
+              showToast('正しい日付（例: 20261213 または 261213）を入力してください');
+            }
+          }
+
+          workDateDigitsInput.classList.add('hidden');
+          workDateDisplayBtn.classList.remove('hidden');
+        }
+
+        syncWorkDateDisplay(todayStr);
+
+        // 日付表示（例：2026/12/17）タップでその場数字入力（8桁/6桁）へ切り替え
+        if (workDateDisplayBtn && workDateDigitsInput) {
+          workDateDisplayBtn.addEventListener('click', () => {
+            workDateDigitsInput.value = '';
+            workDateDisplayBtn.classList.add('hidden');
+            workDateDigitsInput.classList.remove('hidden');
+            workDateDigitsInput.focus();
+          });
+
+          // 入力中に全角→半角変換・非数字除去＆8桁到達で自動反映してYYYY/MM/DD表示に戻す
+          workDateDigitsInput.addEventListener('input', () => {
+            const normalized = workDateDigitsInput.value
+              .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+              .replace(/[^0-9]/g, '')
+              .slice(0, 8);
+            workDateDigitsInput.value = normalized;
+
+            if (normalized.length === 8) {
+              finishDateDigitsEdit(true);
+            }
+          });
+
+          // Enterキーで反映して表示に戻す
+          workDateDigitsInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              finishDateDigitsEdit(true);
+            } else if (e.key === 'Escape') {
+              finishDateDigitsEdit(false);
+            }
+          });
+
+          // フォーカスが外れた時に表示に戻す
+          workDateDigitsInput.addEventListener('blur', () => {
+            finishDateDigitsEdit(true);
+          });
+        }
+
+        // カレンダーアイコンタップでネイティブのカレンダーピッカーを開く
+        if (openCalendarBtn) {
+          openCalendarBtn.addEventListener('click', () => {
+            if (typeof workDateInput.showPicker === 'function') {
+              try {
+                workDateInput.showPicker();
+                return;
+              } catch (err) {
+                // showPicker非対応・制限環境ではclickにフォールバック
+              }
+            }
+            workDateInput.focus();
+            workDateInput.click();
+          });
+        }
+
+        // カレンダー選択時にYYYY/MM/DD表示へ連動
+        workDateInput.addEventListener('change', () => {
+          if (workDateInput.value) {
+            syncWorkDateDisplay(workDateInput.value);
+          }
+        });
+
+        // タブ切替
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const target = btn.dataset.tab;
+            document.querySelectorAll('.tab-btn').forEach(b => {
+              b.className = b === btn
+                ? 'tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold text-center transition shadow-sm border border-[#0f766e] bg-[#0f766e] text-white'
+                : 'tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold text-center transition shadow-sm border border-gray-200 bg-white text-gray-600 hover:bg-gray-50';
+            });
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+            document.getElementById(`tab-${target}`).classList.remove('hidden');
+            if (target === 'summary') renderSummaryTab();
+            if (target === 'settings') renderSettingsForm();
+          });
+        });
+
+        // ヘッダー年月切替
+        document.getElementById('prevMonthBtn').addEventListener('click', () => {
+          state.viewMonth--;
+          if (state.viewMonth < 1) { state.viewMonth = 12; state.viewYear--; }
+          renderAll();
+        });
+        document.getElementById('nextMonthBtn').addEventListener('click', () => {
+          state.viewMonth++;
+          if (state.viewMonth > 12) { state.viewMonth = 1; state.viewYear++; }
+          renderAll();
+        });
+
+        // 勤務区分切替
+        document.querySelectorAll('.work-type-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.isManualDuration = false;
+            setWorkType(btn.dataset.type);
+          });
+        });
+
+        // 4桁時刻入力・休憩変更時の自動計算更新＆出勤4桁入力で退勤へ自動移動
+        const startTimeInput = document.getElementById('startTime');
+        const endTimeInput = document.getElementById('endTime');
+        let lastStartTimeLen = startTimeInput.value.length;
+
+        startTimeInput.addEventListener('input', () => {
+          const normalized = startTimeInput.value
+            .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+            .replace(/[^0-9]/g, '')
+            .slice(0, 4);
+          startTimeInput.value = normalized;
+          state.isManualDuration = false;
+          calculateLiveDuration();
+
+          if (normalized.length === 4 && lastStartTimeLen < 4) {
+            endTimeInput.focus();
+            if (typeof endTimeInput.select === 'function') {
+              endTimeInput.select();
+            }
+          }
+          lastStartTimeLen = normalized.length;
+        });
+
+        endTimeInput.addEventListener('input', () => {
+          endTimeInput.value = endTimeInput.value
+            .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+            .replace(/[^0-9]/g, '')
+            .slice(0, 4);
+          state.isManualDuration = false;
+          calculateLiveDuration();
+        });
+
+        document.getElementById('breakMinutes').addEventListener('change', () => {
+          state.isManualDuration = false;
+          calculateLiveDuration();
+        });
+        document.getElementById('isHoliday').addEventListener('change', calculateLiveDuration);
+
+        // 労働時間表示枠タップで手入力編集モードへ移行
+        const durationCard = document.getElementById('durationCard');
+        const displayMode = document.getElementById('durationDisplayMode');
+        const editMode = document.getElementById('durationEditMode');
+
+        durationCard.addEventListener('click', (e) => {
+          if (e.target.closest('#durationEditMode')) return;
+          const current = calculateLiveDuration();
+          const { h, m } = formatMinutesToHM(current.effectiveMin);
+          document.getElementById('manualHours').value = h;
+          document.getElementById('manualMinutes').value = m;
+          displayMode.classList.add('hidden');
+          editMode.classList.remove('hidden');
+        });
+
+        document.getElementById('applyManualBtn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const mh = parseInt(document.getElementById('manualHours').value, 10) || 0;
+          const mm = parseInt(document.getElementById('manualMinutes').value, 10) || 0;
+          state.isManualDuration = true;
+          state.manualMinutesTotal = Math.max(0, mh * 60 + mm);
+          editMode.classList.add('hidden');
+          displayMode.classList.remove('hidden');
+          calculateLiveDuration();
+          showToast('労働時間を手入力で反映しました');
+        });
+
+        document.getElementById('resetAutoBtn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.isManualDuration = false;
+          editMode.classList.add('hidden');
+          displayMode.classList.remove('hidden');
+          calculateLiveDuration();
+          showToast('自動計算に戻しました');
+        });
+
+        // 勤怠登録（同一日付は「上書きしますか？」モーダルで確認）
+        document.getElementById('registerBtn').addEventListener('click', () => {
+          const dateStr = document.getElementById('workDate').value;
+          if (!dateStr) {
+            showToast('勤務日を選択してください');
+            return;
+          }
+          const { effectiveMin, pay, rate } = calculateLiveDuration();
+          const newRec = {
+            date: dateStr,
+            type: state.workType,
+            startTime: document.getElementById('startTime').value.trim(),
+            endTime: document.getElementById('endTime').value.trim(),
+            breakMinutes: parseInt(document.getElementById('breakMinutes').value, 10) || 0,
+            isHoliday: document.getElementById('isHoliday').checked,
+            minutes: effectiveMin,
+            rate,
+            pay,
+            isManual: state.isManualDuration
+          };
+
+          const existingIdx = state.records.findIndex(r => r.date === dateStr);
+          const doSave = () => {
+            if (existingIdx >= 0) {
+              state.records[existingIdx] = newRec;
+            } else {
+              state.records.push(newRec);
+            }
+            saveRecords();
+            const parts = dateStr.split('-').map(Number);
+            state.viewYear = parts[0];
+            state.viewMonth = parts[1];
+            state.isManualDuration = false;
+            editMode.classList.add('hidden');
+            displayMode.classList.remove('hidden');
+            renderAll();
+            showToast('登録しました');
+          };
+
+          if (existingIdx >= 0) {
+            openConfirm('上書き確認', `${dateStr} はすでに登録されています。上書きしますか？`, doSave);
+          } else {
+            doSave();
+          }
+        });
+
+        // 固定支給費・固定差し引き費用の項目追加
+        document.getElementById('addAllowanceBtn').addEventListener('click', () => {
+          captureSettingsInputs();
+          state.settings.allowances.push({ name: '', amount: 0, type: 'monthly', tax: 'non-taxable' });
+          renderSettingsForm();
+        });
+
+        document.getElementById('addDeductionBtn').addEventListener('click', () => {
+          captureSettingsInputs();
+          state.settings.deductions.push({ name: '', amount: 0, type: 'monthly' });
+          renderSettingsForm();
+        });
+
+        // 設定保存
+        document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+          state.settings.normalWage = Number(document.getElementById('settingNormalWage').value) || 0;
+          state.settings.holidayWage = Number(document.getElementById('settingHolidayWage').value) || 0;
+          state.settings.roundingUnit = parseInt(document.getElementById('settingRoundingUnit').value, 10) || 1;
+          state.settings.paidLeaveHours = Number(document.getElementById('settingPaidLeaveHours').value) || 5;
+          captureSettingsInputs();
+
+          saveSettings();
+          renderAll();
+          showToast('設定内容を保存しました');
+        });
+
+        // バックアップ保存（JSONダウンロード）
+        document.getElementById('exportBackupBtn').addEventListener('click', () => {
+          const payload = {
+            version: 4,
+            exportedAt: new Date().toISOString(),
+            settings: state.settings,
+            records: state.records
+          };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `fuyou_kintai_backup_${getTodayStr()}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('バックアップを保存しました');
+        });
+
+        // データ復元（JSON読み込み）
+        document.getElementById('importBackupInput').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            try {
+              const data = JSON.parse(ev.target.result);
+              if (data.settings) {
+                state.settings = Object.assign(JSON.parse(JSON.stringify(DEFAULT_SETTINGS)), data.settings);
+              }
+              if (Array.isArray(data.records)) {
+                state.records = data.records;
+              }
+              saveSettings();
+              saveRecords();
+              renderSettingsForm();
+              renderAll();
+              showToast('データを復元しました');
+            } catch (err) {
+              showToast('バックアップファイルの読み込みに失敗しました');
+            }
+            e.target.value = '';
+          };
+          reader.readAsText(file);
+        });
+
+        // 全データリセット
+        document.getElementById('resetAllBtn').addEventListener('click', () => {
+          openConfirm('全データリセット', 'すべての勤務履歴と設定を初期化します。よろしいですか？（元に戻せません）', () => {
+            state.records = [];
+            state.settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+            saveRecords();
+            saveSettings();
+            renderSettingsForm();
+            renderAll();
+            showToast('すべてのデータをリセットしました');
+          });
+        });
+
+        // 他の週を見るモーダル
+        document.getElementById('openPastWeeksBtn').addEventListener('click', () => {
+          const container = document.getElementById('pastWeeksContent');
+          container.innerHTML = '';
+          const todayRange = getWeekRange(getTodayStr());
+          for (let w = 0; w < 8; w++) {
+            const s = new Date(todayRange.start);
+            s.setDate(s.getDate() - w * 7);
+            const e = new Date(s);
+            e.setDate(s.getDate() + 6);
+            const sStr = toDateStr(s);
+            const eStr = toDateStr(e);
+            const wMin = state.records
+              .filter(r => r.date >= sStr && r.date <= eStr && r.type !== 'absent')
+              .reduce((sum, r) => sum + (Number(r.minutes) || 0), 0);
+            const { h, m } = formatMinutesToHM(wMin);
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between p-3 rounded-xl bg-gray-50 border border-gray-200';
+            row.innerHTML = `
+              <div>
+                <div class="text-xs font-bold text-gray-500">${w === 0 ? '今週' : `${w}週前`}</div>
+                <div class="text-sm font-bold text-gray-900">${formatMDW(s)} 〜 ${formatMDW(e)}</div>
+              </div>
+              <div class="text-base font-extrabold ${wMin >= 1200 ? 'text-rose-600' : 'text-[#0f766e]'}">
+                ${h}時間${pad2(m)}分
+              </div>
+            `;
+            container.appendChild(row);
+          }
+          document.getElementById('pastWeeksModal').classList.remove('hidden');
+        });
+
+        // 他の月を見るモーダル
+        document.getElementById('openPastMonthsBtn').addEventListener('click', openPastMonthsModal);
+        document.getElementById('openPastMonthsBtnFromInput').addEventListener('click', openPastMonthsModal);
+
+        // モーダル閉じるボタン
+        document.querySelectorAll('.close-modal-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.getElementById(btn.dataset.target).classList.add('hidden');
+          });
+        });
+
+        // 確認モーダルボタン
+        document.getElementById('confirmCancelBtn').addEventListener('click', () => {
+          document.getElementById('confirmModal').classList.add('hidden');
+          state.confirmCallback = null;
+        });
+        document.getElementById('confirmOkBtn').addEventListener('click', () => {
+          document.getElementById('confirmModal').classList.add('hidden');
+          if (typeof state.confirmCallback === 'function') state.confirmCallback();
+          state.confirmCallback = null;
+        });
+      }
+
+      window.addEventListener('DOMContentLoaded', () => {
+        initEvents();
+        renderAll();
+      });
+    })();
+  </script>
+</body>
+</html>
