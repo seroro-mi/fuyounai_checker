@@ -291,6 +291,10 @@
           <div class="text-xs font-bold text-teal-100 mb-1">年間累計（課税対象）</div>
           <div class="text-3xl sm:text-4xl font-extrabold tracking-tight"><span id="yearTaxablePay">0</span><span class="text-base font-bold ml-1">円</span></div>
         </div>
+        <div class="mt-2 bg-teal-50 border border-teal-200 text-gray-800 rounded-2xl px-4 py-3 flex items-center justify-between">
+            <span class="text-xs font-bold text-teal-800">年間総支給額</span>
+            <div class="text-xl sm:text-2xl font-extrabold tracking-tight text-gray-900"><span id="yearGrossPay">0</span><span class="text-sm font-bold ml-1 text-gray-600">円</span></div>
+          </div>
       </section>
 
       <!-- 選択月の支給内訳カード -->
@@ -924,11 +928,13 @@
 
         // 1月〜12月の集計と月別一覧
         let yearTaxable = 0;
+        let yearGross = 0;
         const listContainer = document.getElementById('monthlySummaryList');
         listContainer.innerHTML = '';
 
         for (let m = 1; m <= 12; m++) {
           const st = getMonthStats(state.viewYear, m);
+          yearGross += st.taxablePay + (st.allowNonTaxable || 0);
           yearTaxable += st.taxablePay;
 
           const row = document.createElement('div');
@@ -946,6 +952,8 @@
           `;
           listContainer.appendChild(row);
         }
+        const yearGrossEl = document.getElementById('yearGrossPay');
+if (yearGrossEl) yearGrossEl.textContent = formatYen(yearGross);
 
         document.getElementById('yearTaxablePay').textContent = formatYen(yearTaxable);
       }
